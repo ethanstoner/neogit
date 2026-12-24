@@ -210,6 +210,7 @@ end
 
 ---@class GitCommandRevert: GitCommandBuilder
 ---@field no_commit self
+---@field quit self
 ---@field no_edit self
 ---@field continue self
 ---@field skip self
@@ -658,6 +659,7 @@ local configurations = {
   revert = config {
     flags = {
       no_commit = "--no-commit",
+      quit = "--quit",
       continue = "--continue",
       no_edit = "--no-edit",
       skip = "--skip",

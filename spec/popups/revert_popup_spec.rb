@@ -40,5 +40,35 @@ RSpec.describe "Revert Popup", :git, :nvim, :popup do
         expect(File.exist?("new_file.txt")).to be false
       end
     end
+
+    describe "Reverting a merge that changed nothing" do
+      before do
+        `git checkout --quiet -b side`
+        File.write("new_file.txt", "same content")
+        git.add("new_file.txt")
+        git.commit("add new_file on side")
+
+        `git checkout --quiet master`
+        File.write("new_file.txt", "same content")
+        git.add("new_file.txt")
+        git.commit("add new_file on master")
+
+        `git merge --quiet --no-ff side -m "merge side"`
+        nvim.refresh
+      end
+
+      %w[v V].each do |action|
+        it "does not leave a revert in progress with '#{action}'" do
+          nvim.keys("=m1<cr>")
+          nvim.keys("-E")
+          nvim.keys(action)
+          nvim.keys("master<cr>")
+
+          await { expect(nvim.cmd("messages").join).to include("Nothing to commit") }
+          expect(File.exist?(".git/REVERT_HEAD")).to be false
+          expect(git.log(1).execute.first.message).to eq("merge side")
+        end
+      end
+    end
   end
 end

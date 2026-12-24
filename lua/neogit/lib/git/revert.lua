@@ -33,6 +33,11 @@ function M.hunk(hunk, _)
   end
 end
 
+---Leaves the revert state, keeping the index and the worktree as they are
+function M.quit()
+  git.cli.revert.quit.call()
+end
+
 function M.continue()
   git.cli.revert.continue.no_edit.call { pty = true }
 end

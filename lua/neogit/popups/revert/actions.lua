@@ -22,6 +22,28 @@ local function get_commits(popup, thing)
   end
 end
 
+---Reverts the commits in the index and the worktree, without committing.
+---@param commits string[]
+---@param args string[]
+---@return boolean reverted true when there are changes to commit
+local function revert(commits, args)
+  local success, msg = git.revert.commits(commits, args)
+  if not success then
+    notification.error("Revert failed with " .. msg)
+    return false
+  end
+
+  -- `git revert --no-commit` leaves REVERT_HEAD behind even when it changed nothing. There is nothing to commit then,
+  -- so the revert could never be completed.
+  if git.cli.diff.cached.args("--quiet").call({ hidden = true, ignore_error = true }):success() then
+    git.revert.quit()
+    notification.info("Nothing to commit, the revert makes no changes")
+    return false
+  end
+
+  return true
+end
+
 function M.commits(popup)
   local commits = get_commits(popup, "commits")
   if #commits == 0 then
@@ -29,9 +51,7 @@ function M.commits(popup)
   end
 
   local args = popup:get_arguments()
-  local success, msg = git.revert.commits(commits, args)
-  if not success then
-    notification.error("Revert failed with " .. msg)
+  if not revert(commits, args) then
     return
   end
 
@@ -55,10 +75,7 @@ end
 function M.changes(popup)
   local commits = get_commits(popup, "changes")
   if #commits > 0 then
-    local success, msg = git.revert.commits(commits, popup:get_arguments())
-    if not success then
-      notification.error("Revert failed with " .. msg)
-    end
+    revert(commits, popup:get_arguments())
   end
 end
 
